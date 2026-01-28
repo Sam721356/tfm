@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000000">
+    <title>ANON OS - Tofunmi Edition</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --accent: #f59e0b; 
+        }
+
+        /* RESET & MOBILE OPTIMIZATION */
+        * {
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        input {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background-color: #000;
+            margin: 0;
+            height: 100dvh;
+            width: 100vw;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: white;
+            touch-action: manipulation;
+            transition: background 0.2s ease;
+        }
+
+        .phone-shell {
+            position: relative;
+            width: 100vw;
+            height: 100dvh;
+            background: #000;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            perspective: 1200px;
+        }
+
+        /* AMOLED BREATHING GLOW */
+        .phone-shell::after {
+            content: "";
+            position: absolute;
+            inset: -40%;
+            background: radial-gradient(circle, rgba(245,158,11,0.12), transparent 60%);
+            animation: breathe 8s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: .15; }
+            50% { transform: scale(1.08); opacity: .35; }
+        }
+
+        .ripple-effect {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.25);
+            transform: translate(-50%,-50%);
+            pointer-events: none;
+            animation: ripple .8s ease-out forwards;
+            z-index: 9999;
+        }
+
+        @keyframes ripple {
+            to { transform: translate(-50%,-50%) scale(15); opacity:0; }
+        }
+
+        @media (min-width: 769px) {
+            .phone-shell {
+                width: 414px;
+                height: 896px;
+                border-radius: 40px;
+                border: 8px solid #111;
+            }
+        }
+
+        .ambient-bg {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            filter: blur(140px);
+            opacity: 0.3;
+            pointer-events: none;
+        }
+        .blob {
+            position: absolute;
+            width: 80vw;
+            height: 80vw;
+            background: radial-gradient(circle, var(--accent) 0%, transparent 75%);
+            border-radius: 50%;
+            mix-blend-mode: screen;
+        }
+
+        .screen {
+            display: none;
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            z-index: 10;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+
+        .screen.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .home-bar {
+            position: absolute;
+            bottom: env(safe-area-inset-bottom, 12px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            z-index: 1000;
+        }
+
+        .anon-letter {
+            display: inline-block;
+            font-weight: 700;
+            font-size: clamp(4rem, 20vw, 7rem);
+            letter-spacing: -0.06em;
+            background: linear-gradient(180deg, #fff 0%, rgba(255,255,255,0.05) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0;
+            transform: translateY(30px);
+            filter: blur(15px);
+        }
+
+        .lock-clock {
+            font-size: clamp(6rem, 25vw, 8.5rem); 
+            line-height: 0.8;
+            font-weight: 300;
+            letter-spacing: -0.07em;
+            color: white;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(60px);
+            border: 0.5px solid rgba(255, 255, 255, 0.08);
+            border-radius: 40px;
+            width: 100%;
+            padding: 30px;
+        }
+
+        .input-minimal {
+            background: transparent;
+            border-bottom: 0.5px solid rgba(255,255,255,0.15);
+            color: white;
+            font-size: 2.5rem;
+            text-align: center;
+            width: 100%;
+            outline: none;
+            letter-spacing: 0.5em;
+            padding: 10px 0;
+            transition: border 0.6s ease;
+        }
+
+        .btn-action {
+            text-transform: uppercase;
+            letter-spacing: 0.4em;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 22px 48px;
+            border-radius: 100px;
+            background: white;
+            color: black;
+            transition: transform 0.3s ease;
+        }
+
+        .ken-burns {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scale(1.3);
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 1.5px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: white;
+            width: 0%;
+        }
+
+        .vignette {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, transparent 20%, rgba(0,0,0,0.85) 100%);
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        /* Volume Speaker Icon Styling */
+        .speaker-anim {
+            width: 60px;
+            height: 60px;
+            color: var(--accent);
+            animation: pulse-speaker 2s infinite ease-in-out;
+        }
+        @keyframes pulse-speaker {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+        }
+    </style>
+</head>
+<body onclick="initAudio()">
+
+    <audio id="bg-music" loop preload="auto">
+        <source src="Madonna_-_Hung_up_(mp3.pm).mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="phone-shell" id="app-shell">
+        <div class="vignette"></div>
+        <div class="home-bar"></div>
+
+        <div class="ambient-bg">
+            <div id="blob1" class="blob" style="top: -10%; left: -20%;"></div>
+            <div id="blob2" class="blob" style="bottom: -10%; right: -20%; background: radial-gradient(circle, #fff 0%, transparent 70%); opacity: 0.15;"></div>
+        </div>
+
+        <div class="absolute top-0 left-0 w-full z-[100] px-10 pt-16 flex justify-between items-center">
+            <span id="status-time" class="text-white/30 text-[11px] font-medium tracking-[0.2em]">00:00</span>
+            <span class="text-white/10 text-[9px] font-bold tracking-[0.4em] uppercase">Secured</span>
+        </div>
+
+        <!-- Step 0: Boot -->
+        <div id="step-boot" class="screen active flex-col items-center justify-center">
+            <div class="flex items-center justify-center space-x-2">
+                <span class="anon-letter">A</span>
+                <span class="anon-letter">N</span>
+                <span class="anon-letter">O</span>
+                <span class="anon-letter">N</span>
+            </div>
+            <div class="mt-24 w-16 h-[1px] bg-white/10 overflow-hidden relative">
+                <div id="boot-line" class="absolute inset-0 bg-white w-0"></div>
+            </div>
+        </div>
+
+        <!-- Step 1: Volume Requirement -->
+        <div id="step-volume" class="screen flex-col items-center justify-center p-12 text-center">
+            <div class="mb-12">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="speaker-anim mx-auto">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+                </svg>
+            </div>
+            <div class="space-y-4 mb-24">
+                <p class="text-[10px] text-amber-500 font-bold uppercase tracking-[0.8em]">Audio Calibration</p>
+                <h2 class="text-2xl font-light tracking-tight leading-snug">Please turn up your volume <br> to experience the session.</h2>
+                <p class="text-white/30 text-[11px] tracking-wide">Audio is essential for the full "ANON" experience.</p>
+            </div>
+            <button onclick="confirmVolume()" class="btn-action">I'm Ready</button>
+        </div>
+
+        <!-- Step 2: Start -->
+        <div id="step-start" class="screen flex-col items-center justify-center p-12 text-center">
+            <div class="mb-32 space-y-4">
+                <p class="text-[10px] text-white/20 uppercase tracking-[0.6em]">System Protocol</p>
+                <h2 class="text-3xl font-light tracking-tighter">Ready to Begin</h2>
+            </div>
+            <button onclick="handleEntry()" class="btn-action">Unlock</button>
+        </div>
+
+        <!-- Password -->
+        <div id="step-password" class="screen flex-col items-center justify-center p-14">
+            <div class="w-full space-y-24 text-center">
+                <p class="text-[10px] text-amber-500 font-bold uppercase tracking-[0.8em]">Credential Verification</p>
+                <div id="password-wrap">
+                    <input type="text" id="pass-input" class="input-minimal" placeholder="PASS" maxlength="4">
+                </div>
+                <button onclick="verifyPass()" class="text-[10px] text-white/40 uppercase tracking-[0.4em] font-bold">Submit</button>
+            </div>
+        </div>
+
+        <!-- Lock Screen -->
+        <div id="step-lock" class="screen flex-col items-start justify-between py-28 px-12">
+            <div class="space-y-1 mt-6">
+                <p class="text-[10px] text-amber-500 font-bold uppercase tracking-[0.6em]">Live Stream</p>
+                <h3 class="text-3xl font-light opacity-80">January 28</h3>
+            </div>
+            <div class="flex-1 flex flex-col justify-center">
+                <div id="lock-h" class="lock-clock">12</div>
+                <div id="lock-m" class="lock-clock opacity-10">00</div>
+            </div>
+            <div class="w-full">
+                <div class="glass-panel space-y-8">
+                    <div class="flex justify-between items-center">
+                        <div class="space-y-1">
+                            <p class="text-[15px] font-bold tracking-tight">Digital Anthem</p>
+                            <p id="audio-label" class="text-[9px] text-white/30 uppercase tracking-[0.2em]">Synchronized</p>
+                        </div>
+                        <button onclick="toggleAudio()" id="audio-toggle-text" class="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-500">Pause</button>
+                    </div>
+                    <div class="h-[1px] bg-white/5 w-full">
+                        <div id="audio-bar" class="h-full bg-white w-0 shadow-[0_0_15px_white]"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slideshow -->
+        <div id="step-slideshow" class="screen p-0">
+            <div id="slide-engine" class="w-full h-full relative"></div>
+            <div id="slide-bars" class="absolute top-24 left-0 w-full px-12 flex gap-1 z-50"></div>
+            <div id="slide-label" class="absolute bottom-[20%] left-12 right-12 z-50 opacity-0">
+                <p id="label-text" class="text-4xl font-bold tracking-tighter leading-none"></p>
+                <div class="w-12 h-[2px] bg-white mt-6"></div>
+            </div>
+        </div>
+
+        <!-- Message -->
+        <div id="step-message" class="screen flex-col justify-center p-16">
+            <div class="relative max-w-sm">
+                <p id="type-target" class="text-[22px] font-light leading-[1.8] tracking-tight text-white/90"></p>
+                <span id="cursor" class="w-0.5 h-6 bg-amber-500 inline-block align-middle ml-1"></span>
+            </div>
+        </div>
+
+        <!-- Celebration -->
+        <div id="step-celebration" class="screen flex-col items-center justify-center p-12 text-center">
+            <div class="space-y-12">
+                <h2 class="text-6xl font-light tracking-tighter">Happy <br> <span class="font-bold">Birthday</span></h2>
+                <p class="text-[11px] text-white/30 tracking-[0.5em] uppercase">Tofunmi • 2026</p>
+            </div>
+            <button onclick="location.reload()" class="mt-32 text-[10px] font-bold uppercase tracking-[0.4em] text-white/20 border-b border-white/5 pb-1">Reset Session</button>
+        </div>
+    </div>
+
+    <script>
+        const DATA = {
+            pass: "ANON",
+            text: "🎉 Happy birthday to an incredible friend —\n\n💛 a friend who somehow understands me, even when you don’t… and still chooses to care.\n\n📝 My advising friend, always looking out for me. 🙌",
+            gallery: [
+                { url: 'https://i.ibb.co/QjPDQgGY/ce946ec2-aa95-491e-a391-1081f7687ff6.jpg', msg: "A beautiful soul..." },
+                { url: 'https://i.ibb.co/JRF28nHp/de5d3ae2-003d-4d75-b80d-50fbf6d6cf37.jpg', msg: "A heart of gold" },
+                { url: 'https://i.ibb.co/9k2Ld8Rk/c2a94c78-0960-4dc3-bc4f-d02d8a4f2167.jpg', msg: "Always cheering" },
+                { url: 'https://i.ibb.co/k6wShCPt/e57e2765-0e21-41f6-be67-350843fadd03.jpg', msg: "Pure Elegance" },
+                { url: 'https://i.ibb.co/jq5f9HR/85df2d2d-18e3-40c8-8293-b62700332129.jpg', msg: "Unforgettable" },
+                { url: 'https://i.ibb.co/4wbD1GHz/ea3c48d2-d7e8-453d-8cd0-1225fc3c8f4a.jpg', msg: "Radiant Vibes" },
+                { url: 'https://i.ibb.co/PsTJ7LKy/abc40455-f978-41b6-bd3b-e4c4b06602b2.jpg', msg: "Pure Joy" },
+                { url: 'https://i.ibb.co/GfY2DNTc/e343dd19-c2f9-4cd1-bf06-5e1f5f6b1053.jpg', msg: "Jan 28 Special" }
+            ]
+        };
+
+        const player = document.getElementById('bg-music');
+        let audioInit = false;
+
+        // Ripple Effect
+        document.addEventListener("click", e => {
+            const ripple = document.createElement("div");
+            ripple.className = "ripple-effect";
+            ripple.style.left = `${e.clientX}px`;
+            ripple.style.top = `${e.clientY}px`;
+            document.body.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 800);
+        });
+
+        function initAudio() {
+            if (audioInit) return;
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            if (ctx.state === 'suspended') ctx.resume();
+            audioInit = true;
+            player.load();
+        }
+
+        function toggleAudio() {
+            if (!player) return;
+            const btn = document.getElementById('audio-toggle-text');
+            if (player.paused) {
+                player.play();
+                if (btn) btn.innerText = "Pause";
+            } else {
+                player.pause();
+                if (btn) btn.innerText = "Resume";
+            }
+        }
+
+        player.ontimeupdate = () => {
+            const p = (player.currentTime / player.duration) * 100;
+            const bar = document.getElementById('audio-bar');
+            if (bar) gsap.to(bar, { width: p + '%', duration: 0.1 });
+        };
+
+        window.onload = () => {
+            const tl = gsap.timeline();
+            tl.to(".anon-letter", { opacity: 1, y: 0, filter: "blur(0px)", duration: 2, stagger: 0.2, ease: "expo.out", delay: 1 });
+            tl.to("#boot-line", { width: "100%", duration: 3, ease: "power4.inOut" }, "-=1.5");
+            tl.to("#step-boot", { opacity: 0, scale: 1.05, duration: 2, onComplete: () => switchScreen('volume') });
+        };
+
+        function switchScreen(id) {
+            const cur = document.querySelector('.screen.active');
+            const nex = document.getElementById(`step-${id}`);
+            if (cur) {
+                gsap.to(cur, { opacity: 0, scale: 0.95, duration: 1, ease: "power2.inOut", onComplete: () => cur.classList.remove('active') });
+            }
+            if (nex) {
+                nex.classList.add('active');
+                gsap.fromTo(nex, { opacity: 0, scale: 1.05 }, { opacity: 1, scale: 1, duration: 2, ease: "expo.out" });
+                if (id === 'password') {
+                    const input = document.getElementById('pass-input');
+                    if (input) setTimeout(() => input.focus(), 800);
+                }
+            }
+        }
+
+        // New Volume Confirmation Logic
+        function confirmVolume() {
+            initAudio(); // Initialize audio engine on click
+            switchScreen('start');
+        }
+
+        function handleEntry() {
+            player.play(); // Actually start the music
+            switchScreen('password');
+        }
+
+        function verifyPass() {
+            const input = document.getElementById('pass-input');
+            if (!input) return;
+            if (input.value.toUpperCase() === DATA.pass) {
+                switchScreen('lock');
+                setTimeout(triggerAutoTransition, 5000);
+            } else {
+                navigator.vibrate?.([40, 30, 40]);
+                gsap.fromTo(".phone-shell", { x: -6 }, { x: 6, repeat: 6, yoyo: true, duration: .05 });
+                document.body.style.background = "#300";
+                setTimeout(() => document.body.style.background = "#000", 120);
+                input.value = "";
+            }
+        }
+
+        function triggerAutoTransition() {
+            const lock = document.getElementById('step-lock');
+            if (!lock) return;
+            gsap.to(lock, {
+                scale: 0.4,
+                rotationX: 90,
+                filter: "blur(80px)",
+                opacity: 0,
+                duration: 2.2,
+                ease: "expo.in",
+                onComplete: () => {
+                    lock.classList.remove('active');
+                    runGallery();
+                }
+            });
+        }
+
+        function runGallery() {
+            const slideshow = document.getElementById('step-slideshow');
+            if (!slideshow) return;
+            slideshow.classList.add('active');
+            gsap.to(slideshow, { opacity: 1, duration: 1.5 });
+
+            const engine = document.getElementById('slide-engine');
+            const bars = document.getElementById('slide-bars');
+            if (!engine || !bars) return;
+            
+            engine.innerHTML = '';
+            bars.innerHTML = '';
+
+            DATA.gallery.forEach((item, i) => {
+                const d = document.createElement('div');
+                d.className = `absolute inset-0 opacity-0 s-${i} overflow-hidden`;
+                d.innerHTML = `<img src="${item.url}" class="ken-burns i-${i}"><div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/40"></div>`;
+                engine.appendChild(d);
+
+                const b = document.createElement('div');
+                b.className = "progress-bar";
+                b.innerHTML = `<div class="progress-fill bf-${i}"></div>`;
+                bars.appendChild(b);
+            });
+
+            let idx = 0;
+            function next() {
+                if (idx >= DATA.gallery.length) { 
+                    switchScreen('message'); 
+                    startTyping(); 
+                    return; 
+                }
+                
+                const slide = document.querySelector(`.s-${idx}`);
+                const img = document.querySelector(`.i-${idx}`);
+                const fill = document.querySelector(`.bf-${idx}`);
+                const label = document.getElementById('slide-label');
+                const labelText = document.getElementById('label-text');
+                
+                if (labelText) {
+                    labelText.innerText = DATA.gallery[idx].msg;
+                }
+
+                if (slide) gsap.set(slide, { opacity: 1 });
+                if (img) gsap.fromTo(img, { scale: 1.3 }, { scale: 1, duration: 6, ease: "power1.inOut" });
+                if (label) gsap.fromTo(label, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 2, delay: 0.5 });
+
+                if (labelText) {
+                    gsap.to(labelText, {
+                        scale: 1.04,
+                        duration: 3,
+                        yoyo: true,
+                        repeat: -1,
+                        ease: "sine.inOut"
+                    });
+                }
+
+                if (fill) {
+                    gsap.to(fill, { width: "100%", duration: 6, ease: "none", onComplete: () => {
+                        if (slide) gsap.to(slide, { opacity: 0, duration: 1.5 });
+                        if (label) gsap.to(label, { opacity: 0, duration: 0.8 });
+                        if (labelText) gsap.killTweensOf(labelText);
+                        idx++;
+                        next();
+                    }});
+                }
+            }
+            next();
+        }
+
+        function startTyping() {
+            const target = document.getElementById('type-target');
+            if (!target) return;
+            let char = 0;
+            function type() {
+                if (char < DATA.text.length) {
+                    target.innerHTML += DATA.text[char] === '\n' ? '<br>' : DATA.text[char];
+                    char++;
+                    
+                    let delay = 35 + Math.random() * 40;
+                    if (".!?".includes(DATA.text[char-1])) delay = 600;
+                    
+                    setTimeout(type, delay);
+                } else {
+                    const cursor = document.getElementById('cursor');
+                    if (cursor) gsap.to(cursor, { opacity: 0, duration: 1 });
+                    setTimeout(showCelebration, 2000);
+                }
+            }
+            setTimeout(type, 1500);
+        }
+
+        function showCelebration() {
+            switchScreen('celebration');
+            confetti({
+                particleCount: 140,
+                spread: 120,
+                gravity: 0.6,
+                scalar: 1.1,
+                colors: ['#fff', '#f59e0b'],
+                origin: { y: 0.5 }
+            });
+
+            gsap.fromTo(".phone-shell", 
+                { boxShadow: "0 0 0 rgba(255,255,255,0)" },
+                { boxShadow: "0 0 120px rgba(255,255,255,.4)", duration: .6 }
+            );
+        }
+
+        function clock() {
+            const now = new Date();
+            const h = now.getHours().toString().padStart(2,'0');
+            const m = now.getMinutes().toString().padStart(2,'0');
+            const status = document.getElementById('status-time');
+            const lh = document.getElementById('lock-h');
+            const lm = document.getElementById('lock-m');
+            
+            if (status) status.innerText = `${h}:${m}`;
+            if (lh) lh.innerText = h;
+            if (lm) lm.innerText = m;
+        }
+        setInterval(clock, 1000); clock();
+
+        window.addEventListener('mousemove', (e) => {
+            const x = (e.clientX / window.innerWidth - 0.5) * 30;
+            const y = (e.clientY / window.innerHeight - 0.5) * 30;
+            gsap.to(".blob", { x, y, duration: 4, ease: "power2.out" });
+        });
+    </script>
+</body>
+</html>
